@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Skyscar</title>
+<meta name="claude:search" content="Skyscar, a 3D arcade browser game. The player rides a burning meteor out of space, crashes into a small planet and surfs the shockwave across jungle, ocean, crystal, lava, city and ice, smashing things to keep the wave alive. Each run carves a permanent glowing canyon into the week's planet. One-thumb, mouse or keyboard controls. Similar to surfing, endless runner and momentum games.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<style>
+/* Anybody by Tyler Finck, SIL Open Font License 1.1, https://github.com/Etcetera-Type-Co/Anybody */
+@font-face{font-family:Anybody;src:url(anybody.woff2) format("woff2");font-weight:100 900;font-stretch:50% 150%;font-display:swap}
+:root{color-scheme:dark;--ink:#fff5e9;--deep:#05161f;--hot:#ff5a36;--el:#ff6a1f;--sat:env(safe-area-inset-top);--sar:env(safe-area-inset-right);--sab:env(safe-area-inset-bottom);--sal:env(safe-area-inset-left)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--deep);color:var(--ink);font:500 16px/1.45 Anybody,"Trebuchet MS",system-ui,sans-serif;font-stretch:95%;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+[hidden]{display:none!important}
+.wide{font-stretch:150%;font-weight:900}
+.go{background:var(--hot);color:#1d0702;font-weight:850;font-stretch:125%;font-size:22px;line-height:1;padding:19px 34px;white-space:nowrap;border-radius:12px 34px 12px 34px;transition:transform .12s,background .12s}
+.go:hover{background:#ff7a52;transform:translateY(-2px)}.go:active{transform:translateY(1px) scale(.98)}
+.quiet{padding:12px 16px;min-height:44px;font-weight:650;border-radius:10px;background:rgba(5,22,31,.55)}.quiet:hover{background:rgba(5,22,31,.85)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Skyscar game view"></canvas>
+
+<style>
+#title{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:calc(26px + var(--sat)) calc(34px + var(--sar)) calc(28px + var(--sab)) calc(34px + var(--sal));pointer-events:none;transition:opacity .35s}
+#title>*{pointer-events:auto}#title.out{opacity:0;pointer-events:none}#title.out *{pointer-events:none}
+h1{margin:0;font-size:clamp(46px,11.6vw,168px);line-height:.8;letter-spacing:-.035em;pointer-events:none!important}
+.sub{margin:16px 0 0;font-size:clamp(16px,1.6vw,20px);max-width:25em;text-shadow:0 1px 12px #021019;pointer-events:none!important}
+.low{display:flex;align-items:flex-end;justify-content:space-between;gap:24px}
+.play{display:flex;flex-direction:column;align-items:flex-start;gap:18px;max-width:430px}
+.how{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:0;font-size:15px;text-shadow:0 1px 10px #021019}.how dt{font-weight:800}.how dd{margin:0}
+.me{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.me label{font-size:15px}.me input{width:9.5em;background:rgba(5,22,31,.6);border:0;border-bottom:2px solid var(--ink);padding:10px 12px;font-size:16px;font-weight:700;border-radius:8px 8px 0 0;user-select:text;-webkit-user-select:text}
+#boards{display:flex;gap:4px}#boards button{width:44px;height:44px;display:grid;place-items:center;border-radius:50%}#boards i{width:22px;height:22px;border-radius:50%;background:var(--c);display:block}#boards button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ink)}#boards button:disabled{cursor:default}#boards button:disabled i{width:8px;height:8px;background:#fff5e966}
+.side{width:min(310px,38vw);text-align:right;text-shadow:0 1px 10px #021019}.side h2{font-size:20px;margin:0;font-weight:850;font-stretch:120%}.side p{margin:2px 0 0;font-size:15px}
+#top{list-style:none;margin:12px 0 0;padding:0;font-size:15px}#top li{display:flex;justify-content:space-between;gap:14px;padding:4px 0}#top b{font-weight:800;font-variant-numeric:tabular-nums}
+claude-share{--claude-color:#fff5e9;--claude-background:#05161f99;--claude-radius:10px;margin-top:10px}
+.tag{position:fixed;left:0;top:0;font-size:14px;font-weight:750;white-space:nowrap;pointer-events:none;text-shadow:0 0 8px #021019,0 0 3px #021019;will-change:transform}.tag::before{content:"";position:absolute;left:-15px;top:7px;width:7px;height:7px;border-radius:50%;background:var(--c)}
+@media(max-width:760px){#title{padding-inline:20px}.low{flex-direction:column;align-items:stretch;gap:14px}.side{width:auto;text-align:left;order:-1}#top{display:none}.play{max-width:none;gap:14px}.play .go{width:100%}h1{font-size:12.2vw;margin-top:54px}.how{font-size:14px;gap:3px 12px}}
+@media(max-height:560px){.how,#top,#nn{display:none}h1{font-size:min(11vw,84px)}.play{gap:10px}}
+@media(max-height:460px){#title{padding-block:calc(14px + var(--sat)) calc(14px + var(--sab))}.sub{font-size:15px;margin-top:8px}h1{font-size:min(10vw,15vh);margin-top:0}.low{flex-direction:row;align-items:flex-end}.side{text-align:right;width:auto;order:0}.play .go{width:auto;padding:15px 28px}#pinfo{display:none}}
+@media(max-height:330px){.me{display:none}}
+</style>
+<main id="title" hidden>
+  <div><h1 class="wide">SKYSCAR</h1><p class="sub">Ride a meteor into a planet. Surf the blast. What you carve stays carved.</p></div>
+  <div class="low">
+    <div class="play">
+      <dl class="how" id="how"></dl>
+      <div class="me"><label for="nm">Your name</label><input id="nm" maxlength="14" autocomplete="off" spellcheck="false"><div id="boards" role="group" aria-label="Board colour"></div></div>
+      <button class="go" id="go">Drop in</button>
+    </div>
+    <div class="side"><h2 id="pname"></h2><p id="pinfo"></p><ol id="top"></ol><p id="nn" hidden>Your name and scars show to anyone you share this page with.</p><claude-share></claude-share></div>
+  </div>
+</main>
+<div id="tags"></div>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none;padding:calc(18px + var(--sat)) calc(22px + var(--sar)) calc(20px + var(--sab)) calc(22px + var(--sal))}
+#sc{font-size:clamp(30px,5vw,58px);line-height:.95;font-variant-numeric:tabular-nums;text-shadow:0 2px 14px #02101988}
+#mu{display:flex;align-items:center;gap:10px;margin-top:8px;height:26px}#mu b{font-size:24px;font-weight:900;font-stretch:120%;line-height:1;color:var(--el);text-shadow:0 1px 8px #021019aa}#mu span{display:block;width:92px;height:6px;border-radius:3px;background:#02101977;overflow:hidden}#mu i{display:block;height:100%;width:100%;transform-origin:0 50%;background:var(--el)}
+#btns{position:absolute;right:calc(16px + var(--sar));top:calc(14px + var(--sat));display:flex;gap:8px;pointer-events:auto}#btns button{width:46px;height:46px;border-radius:12px;background:#02101966;display:grid;place-items:center}#btns button:hover{background:#021019b0}#btns svg{width:22px;height:22px;fill:var(--ink)}
+#en{position:absolute;left:50%;bottom:calc(22px + var(--sab));transform:translateX(-50%);width:min(430px,78vw)}
+#bars{display:flex;align-items:flex-end;gap:3px;height:58px}#bars i{flex:1;background:#02101988;border-radius:2px 2px 0 0;transition:background .1s}#bars i.on{background:var(--el);box-shadow:0 0 10px var(--el)}
+#en.lowe #bars i.on{background:#ff2d3f;box-shadow:0 0 14px #ff2d3f;animation:bl .36s infinite alternate}@keyframes bl{to{opacity:.35}}
+#en.over #bars i{background:#ffe08a;box-shadow:0 0 14px #ffc43a}
+#el{display:flex;justify-content:space-between;font-size:15px;font-weight:750;margin-top:6px;text-shadow:0 1px 8px #021019}
+#big{position:absolute;left:0;right:0;top:20%;text-align:center;pointer-events:none}
+#big div{font-size:clamp(30px,7.4vw,96px);line-height:.95;letter-spacing:-.02em;color:var(--ink);text-shadow:0 0 34px var(--k),0 3px 0 #0210198c;animation:pop 1.5s cubic-bezier(.1,1.3,.3,1) both}
+#big small{display:block;font-size:clamp(15px,1.8vw,21px);font-stretch:100%;font-weight:700;letter-spacing:0;margin-top:10px;text-shadow:0 1px 8px #021019}
+@keyframes pop{0%{transform:scale(.3) skewX(-14deg);opacity:0}14%{transform:scale(1.08) skewX(0);opacity:1}24%{transform:scale(1)}78%{opacity:1;transform:scale(1.03)}100%{opacity:0;transform:scale(1.2)}}
+#pops{position:absolute;left:50%;top:44%;display:flex;flex-direction:column;align-items:center;transform:translateX(-50%)}
+#pops div{position:absolute;white-space:nowrap;font-size:clamp(17px,2.3vw,27px);font-weight:850;font-stretch:115%;text-shadow:0 0 14px var(--k),0 2px 0 #0210198c;animation:up .95s ease-out both}
+@keyframes up{0%{transform:translateY(16px) scale(.6);opacity:0}16%{transform:translateY(0) scale(1.1);opacity:1}70%{opacity:1}100%{transform:translateY(-58px) scale(1);opacity:0}}
+#str{position:relative;width:140px;height:3px;border-radius:2px;background:#fff5e940;margin:0 auto 14px}#str i{position:absolute;left:62px;top:-6px;width:15px;height:15px;border-radius:50%;background:var(--ink)}
+#hint{position:absolute;left:50%;bottom:calc(138px + var(--sab));transform:translateX(-50%);font-size:clamp(20px,3vw,32px);font-weight:900;font-stretch:125%;white-space:nowrap;text-shadow:0 2px 12px #021019}
+#warn{position:absolute;inset:0;opacity:0;box-shadow:inset 0 0 150px 40px #ff1f3c;transition:opacity .2s}
+@media(max-width:600px){#bars{height:46px}#pops{top:39%}#big{top:22%}}
+</style>
+<div id="hud" hidden>
+  <div id="warn"></div>
+  <div id="sc" class="wide">0</div><div id="mu"><b></b><span><i></i></span></div>
+  <div id="big" aria-live="polite"></div><div id="pops"></div><div id="hint"></div>
+  <div id="en"><div id="str" hidden><i></i></div><div id="bars"></div><div id="el"><span id="eln"></span><span id="elv"></span></div></div>
+</div>
+<div id="btns" style="position:fixed" hidden>
+  <button id="bm" aria-label="Sound" aria-pressed="true"></button><button id="bp" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+</div>
+
+<style>
+#end{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:16px;padding:calc(24px + var(--sat)) calc(34px + var(--sar)) calc(28px + var(--sab)) calc(34px + var(--sal));background:linear-gradient(0deg,#021019d9,#02101988 38%,#02101900 72%);animation:fin .5s both}
+@keyframes fin{from{opacity:0;transform:translateY(26px)}}
+#end h2{margin:0;font-size:clamp(46px,10vw,124px);line-height:.86;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+#end h3{margin:0;font-size:20px;font-weight:750}
+.st{display:flex;flex-wrap:wrap;gap:8px 30px;margin:0}.st div{display:flex;flex-direction:column-reverse}.st dt{font-size:14px}.st dd{margin:0;font-size:25px;font-weight:850;font-stretch:115%;line-height:1.1;font-variant-numeric:tabular-nums}
+.bot{display:flex;justify-content:space-between;align-items:flex-end;gap:26px;flex-wrap:wrap}
+#goals{list-style:none;margin:0;padding:0;font-size:16px}#goals li{display:flex;gap:10px;align-items:center;padding:3px 0}#goals li::before{content:"";flex:none;width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--ink)}#goals li.ok::before{background:#6dffb4;box-shadow:none}#goals li.ok{color:#a9ffd2}
+.acts{display:flex;gap:10px;align-items:center}
+@media(max-width:600px){#end{padding-inline:20px;gap:13px}.st{gap:8px 22px}.st dd{font-size:21px}.bot{gap:14px}.acts{width:100%}.acts .go{flex:1}#end h2{font-size:15vw}#end .go{padding:18px 20px;font-size:20px}.quiet{padding:12px 10px}}
+@media(max-height:460px){#end{gap:8px;padding-block:14px}#end h2{font-size:min(10vw,17vh)}.st dd{font-size:18px}#goals{font-size:14px}#goals li{padding:0}#end .go{padding:14px 26px;font-size:19px}#bars{height:34px}#en{bottom:12px}#hint{bottom:92px}}
+#pz,#ld{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;text-align:center;background:#021019b8;padding:24px}#pz h2{margin:0;font-size:clamp(36px,8vw,80px);line-height:1}
+#ld{background:radial-gradient(90% 70% at 50% 118%,#d8512f,#5b2436 38%,#05161f 72%);transition:opacity .5s}#ld .wide{font-size:clamp(40px,11.6vw,150px);line-height:.85;letter-spacing:-.035em}#ld span{display:block;width:min(320px,70vw);height:6px;border-radius:3px;background:#fff5e933;overflow:hidden}#ld i{display:block;height:100%;background:var(--ink);transform-origin:0 50%;transform:scaleX(.02)}
+</style>
+<section id="end" hidden>
+  <div><h3 id="eh"></h3><h2 class="wide" id="es"></h2></div>
+  <dl class="st" id="est"></dl>
+  <div class="bot"><div><h3 id="rk"></h3><ul id="goals"></ul></div><div class="acts"><button class="quiet" id="home">See the planet</button><button class="go" id="again">Drop again</button></div></div>
+</section>
+<section id="pz" hidden><h2 class="wide">Paused</h2><button class="go" id="res">Keep riding</button><button class="quiet" id="quit">Back to the planet</button></section>
+<section id="ld"><div class="wide">SKYSCAR</div><p id="ldt">Growing a planet</p><span><i id="ldb"></i></span></section>
+
+<script src="three.min.js"></script>
+<script src="world.js"></script>
+<script src="sim.js"></script>
+<script src="gfx.js"></script>
+<script src="audio.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
