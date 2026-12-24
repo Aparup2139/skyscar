@@ -165,7 +165,7 @@
   async function share() { if (!db || !mine.length) return; if (writing) { again = true; return; } writing = true; try { await db.doc('world-' + week + '/' + save.id).set({ n: save.name, best: wbest, runs: mine.slice(0, 3).map(r => ({ s: r.s, e: r.e, p: r.p })) }); } catch (e) { db = null; } writing = false; if (again) { again = false; share(); } }
 
   /* ---------- main loop ---------- */
-  let last = 0, sdt = 1 / 60, avg = 1 / 60, seen = 0, fast = 0, lastRes = 0, was = 0, stuck = 0;
+  let last = 0, sdt = 1 / 60, avg = 1 / 60, seen = 0, lastRes = 0, was = 0, stuck = 0;
   function advance(dt) { // real seconds
     if (st === 'play') {
       if (slow > 0) { slow -= dt; tscale += (slowTo - tscale) * Math.min(1, dt * 30); } else tscale += (1 - tscale) * Math.min(1, dt * 7);
@@ -181,13 +181,11 @@
   function tick(t) {
     requestAnimationFrame(tick); const raw = last ? (t - last) / 1000 : 1 / 60; last = t; sdt += (clamp(raw, .001, .05) - sdt) * .25; const dt = sdt;
     if (st === 'load') return; const d = advance(dt); paint(d, dt); snd.update(S, st === 'end' ? 'play' : st);
-    /* keep it smooth: trade resolution for frame rate */
-    if ((st === 'play' || st === 'title') && raw < .25) {
-      avg += (raw - avg) * .06; seen++; fast = avg < .0175 ? fast + 1 : 0; const rs = v => { gfx.scale = v; store.set('res', v); lastRes = t; seen = 0; fast = 0; fit(); };
-      /* If fewer pixels did not help, the limit is elsewhere (a 30 Hz screen, battery saver): give the sharpness back */
-      if (seen === 40 && was) { if (avg > was * .93 && ++stuck > 1) { stuck = -1; was = 0; rs(.85); } else was = 0; }
-      if (stuck >= 0 && seen > 40 && t - lastRes > 900 && avg > .0205 && gfx.scale > .42) { was = avg; rs(Math.max(.42, gfx.scale * clamp(Math.sqrt(.0155 / avg), .55, .92))); }
-      else if (fast > 240 && gfx.scale < 1 && st === 'title') rs(Math.min(1, gfx.scale + .12));
+    /* keep it smooth: step quality down if this machine falls behind, and undo it if that did not help */
+    if (st === 'play' && raw < .25 && document.hasFocus()) {
+      avg += (raw - avg) * .05; seen++; const set = q => { gfx.q = clamp(q, 0, 7); lastRes = t; seen = 0; fit(); };
+      if (seen === 60 && was) { if (avg > was * .95 && ++stuck > 1) { stuck = -1; was = 0; set(gfx.q - 2); } else was = 0; }
+      if (stuck >= 0 && seen > 60 && t - lastRes > 1200 && avg > .0198 && gfx.q < 7) { was = avg; set(gfx.q + 1); }
     }
   }
   const fit = () => gfx.size(innerWidth, innerHeight);
@@ -195,9 +193,9 @@
   async function boot() {
     const bar = v => { $('ldb').style.transform = `scaleX(${v})`; return new Promise(r => setTimeout(r)); };
     if (!window.THREE) throw new Error('lib'); await bar(.04); const low = touch || (navigator.hardwareConcurrency || 8) <= 4;
-    gfx = new Gfx(c, low); gfx.scale = clamp(+store.get('res', 1) || 1, .42, 1); gfx.motion = calm ? 0 : 1; world = new World(week * 7919 + 13); await world.build(v => bar(.05 + v * .75));
+    gfx = new Gfx(c, low); gfx.motion = calm ? 0 : 1; world = new World(week * 7919 + 13); await world.build(v => bar(.05 + v * .75));
     for (const r of mine) if (r && Array.isArray(r.p)) world.addScar(r.p, clamp(r.e | 0, 0, 5)); world.settle(); world.full = false; await bar(.86);
-    gfx.setWorld(world); S = new Sim(world); S.start(1); S.ev.length = 0; fit(); await bar(.92); gfx.startRun(S); gfx.warm(S); await bar(.97); gfx.frame(S, 0, 'play'); gfx.title(0, 0); await bar(1);
+    gfx.setWorld(world); S = new Sim(world); S.start(1); S.ev.length = 0; fit(); await bar(.92); gfx.startRun(S); gfx.warm(S); await bar(.97); gfx.frame(S, 0, 'play'); gfx.tuned = gfx.tune(innerWidth, innerHeight); gfx.title(0, 0); await bar(1);
     $('how').innerHTML = (touch ? [['Hold', 'dive down slopes for speed'], ['Let go', 'fly off the crests'], ['Slide', 'steer while you hold'], ['Left side', 'steer without diving']] : [['Hold click or Space', 'dive down slopes for speed'], ['Let go', 'fly off the crests'], ['Mouse or A, D', 'steer, and aim for the light beams']]).map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
     $('nm').value = save.name; $('nm').addEventListener('input', () => { save.name = $('nm').value.trim().slice(0, 14) || 'Rider'; store.set('name', save.name); }); $('nm').addEventListener('change', () => { info(); share(); });
     $('go').onclick = drop; $('again').onclick = () => { if (performance.now() > endAt) begin(); }; $('home').onclick = title; $('quit').onclick = () => { dirtyRun = true; title(); }; $('res').onclick = () => { snd.init(); pause(false); }; $('bp').onclick = () => pause(true); $('bm').onclick = mute; icon();

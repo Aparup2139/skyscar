@@ -47,7 +47,7 @@ class Gfx {
     if (!r.capabilities.isWebGL2) throw new Error('webgl2');
     r.autoClear = false; r.setClearColor(0, 1); r.setPixelRatio(1);
     this.hf = r.extensions.has('EXT_color_buffer_float') || r.extensions.has('EXT_color_buffer_half_float');
-    this.scale = 1; this.maxPR = low ? 1.35 : 1.6;
+    this.ladder = [[1.6, 4], [1.25, 4], [1.25, 2], [1, 2], [.85, 2], [.8, 0], [.65, 0], [.5, 0]]; this.q = low ? 2 : 0;
     this.scene = new THREE.Scene(); this.gscene = new THREE.Scene();
     this.scene.matrixWorldAutoUpdate = true;
     this.cam = new THREE.PerspectiveCamera(70, 1, 1, 12000); this.gcam = new THREE.PerspectiveCamera(38, 1, .1, 400);
@@ -217,7 +217,7 @@ void main(){
   initSky() {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
     const m = this.sky = new THREE.Mesh(g, this.mat({
-      u: { uInv: { value: new THREE.Matrix4() } }, p: { depthWrite: false, depthTest: false },
+      u: { uInv: { value: new THREE.Matrix4() } }, p: { depthWrite: false, depthFunc: THREE.LessEqualDepth },
       v: `uniform mat4 uInv; varying vec3 vD; void main(){ vec4 a=uInv*vec4(position.xy,1.,1.); vD=a.xyz/a.w; gl_Position=vec4(position.xy,1.,1.); }`,
       f: `uniform sampler2D uNZ; varying vec3 vD;
 float moonHit(vec3 d,vec3 c,float r,out vec3 n){ float b=dot(d,c), q=b*b-1.+r*r; n=vec3(0.); if(q<0.||b<0.) return 0.; n=normalize(d*(b-sqrt(q))-c); return smoothstep(0.,.0006,q); }
@@ -239,7 +239,7 @@ void main(){
   if(d.y>.01){ vec2 cp=d.xz/(d.y+.12); float cl=texture2D(uNZ,cp*.09+uTime*.0008).r*.65+texture2D(uNZ,cp*.31).a*.35; cl=smoothstep(.55,.85,cl)*smoothstep(.01,.2,d.y)*(1.-uSpace); float s=max(dot(d,uSun),0.); c=mix(c,mix(${gl3('#8fb9c9')},${gl3('#ffc79a')},pow(s,3.))*1.05,cl*.5); }
   float s=dot(d,uSun); c+=${gl3('#ffe2b8')}*smoothstep(.9988,.9994,s)*14.;
   gl_FragColor=vec4(c,1.); }` }));
-    m.frustumCulled = false; m.renderOrder = -10; this.scene.add(m);
+    m.frustumCulled = false; m.renderOrder = 10; this.scene.add(m);
   }
 
   /* ---------- things to smash ---------- */
@@ -369,8 +369,8 @@ void main(){
     for (let j = 0; j < T; j++) for (let i = 0; i < S; i++) { const a = j * (S + 1) + i, b = a + 1, c = a + S + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
     this.wu = { uWP: { value: V3(0, 0, 0) }, uWF: { value: new THREE.Vector2(0, 1) }, uWS: { value: new THREE.Vector4(10, 100, 0, 0) }, uE0: { value: 0 }, uE1: { value: 0 }, uEM: { value: 1 } };
-    this.wave = new THREE.Mesh(g, this.mat({
-      u: this.wu, p: { side: THREE.DoubleSide, transparent: true },
+    const wm = solid => this.mat({
+      u: this.wu, p: { side: THREE.DoubleSide, transparent: !solid },
       v: `uniform vec3 uWP; uniform vec2 uWF; uniform vec4 uWS; uniform sampler2D uNZ; varying vec3 vB,vN; varying vec3 vS; varying float vA;
 vec2 prof(float t,float c){
   vec2 P[8]; P[0]=vec2(-2.5,-.04); P[1]=vec2(-1.55,.16); P[2]=vec2(-.8,.6); P[3]=vec2(-.12,.98); P[4]=vec2(.12+.5*c,1.02); P[5]=vec2(.16+.62*c,.74-.06*c); P[6]=vec2(.12+.04*c,.34); P[7]=vec2(.62,-.05);
@@ -403,8 +403,8 @@ void main(){
   float wipe=smoothstep(-.12,.12,uEM*1.5-vS.z-.12+(a.r-.5)*.5); vec3 c=el(int(uE1),n,V,fr,ndl,lip,a,b); if(wipe<.995) c=mix(el(int(uE0),n,V,fr,ndl,lip,a,b)+uEC[int(uE1)]*4.*wipe*(1.-wipe),c,wipe);
   float ov=uWS.z; if(ov>0.){ float g=smoothstep(.5,.0,abs(fract(vS.x*.012-T*1.6)-.5))*.0+smoothstep(.45,.75,b.a); c=mix(c,${gl3('#ffd884')}*(1.1+2.4*g+2.*lip),ov*.62); }
   float hz=smoothstep(.06,.4,vS.z), dt=vA*mix(.94,1.,hz); float al=clamp(dt*1.35-(1.-dt)*(b.r*.9),0.,1.);
-  if(al<.02) discard; gl_FragColor=vec4(fog(c,vB),al); }` }));
-    this.wave.frustumCulled = false; this.wave.renderOrder = 2; this.scene.add(this.wave);
+  if(${solid ? 'al<.995' : 'al<.02||al>=.995'}) discard; gl_FragColor=vec4(fog(c,vB),${solid ? '1.' : 'al'}); }` });
+    this.wave = new THREE.Group(); [1, 0].forEach(s => { const m = new THREE.Mesh(g, wm(s)); m.frustumCulled = false; m.renderOrder = s ? -5 : 2; this.wave.add(m); }); this.scene.add(this.wave);
   }
 
   /* ---------- the rider ---------- */
@@ -661,10 +661,10 @@ void main(){ vec2 d=vU-.5; float r=length(d*vec2(uAsp,1.)*(uAsp>1.?1./uAsp:1.)*1
  c=mix(vec3(dot(c,vec3(.3,.55,.15))),c,uSat); c*=.86; c=aces(c); c=pow(c,vec3(1./2.2)); c=mix(c,c*c*(3.-2.*c),.22); c*=1.-.42*smoothstep(.36,.95,r); c=mix(c,vec3(1.,.97,.9),clamp(uFlash,0.,1.)); c+=(h(dot(gl_FragCoord.xy,vec2(12.98,78.23))+fract(uT)*61.)-.5)*.014; gl_FragColor=vec4(c*uFade,1.); }`);
   }
   size(w, h) {
-    this.cw = w; this.chh = h; const pr = Math.min(window.devicePixelRatio || 1, this.maxPR) * this.scale, W = Math.max(2, Math.round(w * pr)), H = Math.max(2, Math.round(h * pr)); if (W === this.pw && H === this.ph) return; this.pw = W; this.ph = H; this.W = w; this.Hh = h;
+    const [cap, ms] = this.ladder[this.q], pr = Math.min(window.devicePixelRatio || 1, cap), W = Math.max(2, Math.round(w * pr)), H = Math.max(2, Math.round(h * pr)); if (W === this.pw && H === this.ph && ms === this.ms && w === this.W && h === this.Hh) return; this.pw = W; this.ph = H; this.ms = ms; this.W = w; this.Hh = h;
     this.r.setSize(W, H, false); const T = THREE, ty = this.hf ? T.HalfFloatType : T.UnsignedByteType, o = { type: ty, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false, generateMipmaps: false };
     if (this.rt) { this.rt.dispose(); this.mips.forEach(m => m.dispose()); }
-    this.rt = new T.WebGLRenderTarget(W, H, Object.assign({}, o, { depthBuffer: true, samples: this.scale < .72 ? 0 : this.low ? 2 : 4 })); this.mips = []; let a = W, b = H; for (let i = 0; i < 6; i++) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); this.mips.push(new T.WebGLRenderTarget(a, b, o)); }
+    this.rt = new T.WebGLRenderTarget(W, H, Object.assign({}, o, { depthBuffer: true, samples: ms })); this.mips = []; let a = W, b = H; for (let i = 0; i < 6; i++) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); this.mips.push(new T.WebGLRenderTarget(a, b, o)); }
   }
   pass(m, rt) { this.quad.material = m; this.r.setRenderTarget(rt); this.r.render(this.qs, this.qc); }
   draw(scene, cam) {
@@ -673,6 +673,14 @@ void main(){ vec2 d=vU-.5; float r=length(d*vec2(uAsp,1.)*(uAsp>1.?1./uAsp:1.)*1
     this.mips.forEach((m, i) => { D.t.value = src.texture; D.p.value.set(1 / src.width, 1 / src.height); D.k.value = i ? 0 : 1; this.pass(this.mDown, m); src = m; });
     for (let i = this.mips.length - 1; i > 0; i--) { const s = this.mips[i]; Up.t.value = s.texture; Up.p.value.set(1 / s.width, 1 / s.height); Up.k.value = .92; this.pass(this.mUp, this.mips[i - 1]); }
     p.t.value = this.rt.texture; p.b.value = this.mips[0].texture; p.uFlash.value = this.flash * this.flash * (this.motion < 1 ? .35 : 1); p.uT.value = this.U.uTime.value % 100; p.uAsp.value = this.W / this.Hh; this.pass(this.mFin, null);
+  }
+  /* Time real frames on this GPU and pick the best quality that leaves room to spare */
+  tune(w, h) {
+    const gl = this.r.getContext(), px = new Uint8Array(4), sync = () => { this.r.setRenderTarget(null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); };
+    const time = q => { this.q = q; this.size(w, h); const go = n => { for (let i = 0; i < n; i++) this.draw(this.scene, this.cam); sync(); }; go(1); const t0 = performance.now(); go(1); const a = performance.now(); go(7); return Math.max(.05, (performance.now() - a - (a - t0)) / 6); };
+    const mp = q => { const p = Math.min(window.devicePixelRatio || 1, this.ladder[q][0]); return w * h * p * p / 1e6; }, f = { 0: 1, 2: 1.43, 4: 1.7 };
+    const a = time(5), b = time(7), k = Math.max(.01, (a - b) / Math.max(.01, mp(5) - mp(7))), base = Math.max(0, a - k * mp(5)), cost = q => (base + k * mp(q) * f[this.ladder[q][1]]) * 1.3;
+    let q = this.low ? 2 : 0; while (q < 7 && cost(q) > 11) q++; this.q = q; this.size(w, h); return { a, b, q, ms: cost(q) };
   }
   /* Compile every shader up front so nothing hitches mid-run */
   warm(S) { const v = []; this.scene.traverse(o => { if (o.isMesh) { v.push([o, o.visible]); o.visible = true; } }); this.r.compile(this.scene, this.cam); this.r.compile(this.gscene, this.gcam); const ig = [this.ck.ig, this.pt.ig]; this.r.setRenderTarget(this.mips[3]); this.r.render(this.scene, this.cam); this.r.setRenderTarget(null); for (const [o, k] of v) o.visible = k; }
