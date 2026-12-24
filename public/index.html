@@ -2,7 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Skyscar</title>
+<title>Skyscar: free 3D meteor surfing game, play in your browser</title>
+<meta name="description" content="Skyscar is a free 3D browser game. Ride a burning meteor into a planet, surf the shockwave through cities, oceans and lava, and carve a glowing scar. No download.">
+<link rel="canonical" href="https://skyscar.onrender.com/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Skyscar"><meta property="og:title" content="Skyscar: free 3D meteor surfing game, play in your browser"><meta property="og:description" content="Skyscar is a free 3D browser game. Ride a burning meteor into a planet, surf the shockwave through cities, oceans and lava, and carve a glowing scar. No download."><meta property="og:url" content="https://skyscar.onrender.com/"><meta property="og:image" content="https://skyscar.onrender.com/cover.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A rider surfing a wave of lightning through a neon city in Skyscar">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon-96.png" sizes="96x96" type="image/png"><link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="theme-color" content="#05161f">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": ["VideoGame", "WebApplication"], "name": "Skyscar", "url": "https://skyscar.onrender.com/", "image": "https://skyscar.onrender.com/cover.jpg", "description": "Skyscar is a free 3D browser game. Ride a burning meteor into a planet, surf the shockwave through cities, oceans and lava, and carve a glowing scar. No download.", "genre": ["Arcade", "Surfing", "Endless runner"], "gamePlatform": ["Web browser", "PC", "Mobile"], "applicationCategory": "GameApplication", "operatingSystem": "Any", "playMode": "SinglePlayer", "inLanguage": "en", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "Skyscar", "alternateName": "Skyscar game", "url": "https://skyscar.onrender.com/"}</script>
 <meta name="claude:search" content="Skyscar, a 3D arcade browser game. The player rides a burning meteor out of space, crashes into a small planet and surfs the shockwave across jungle, ocean, crystal, lava, city and ice, smashing things to keep the wave alive. Each run carves a permanent glowing canyon into the week's planet. One-thumb, mouse or keyboard controls. Similar to surfing, endless runner and momentum games.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <style>
@@ -30,6 +38,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #title>*{pointer-events:auto}#title.out{opacity:0;pointer-events:none}#title.out *{pointer-events:none}
 h1{margin:0;font-size:clamp(46px,11.6vw,168px);line-height:.8;letter-spacing:-.035em;pointer-events:none!important}
 .sub{margin:16px 0 0;font-size:clamp(16px,1.6vw,20px);max-width:25em;text-shadow:0 1px 12px #021019;pointer-events:none!important}
+.row{display:flex;gap:10px;align-items:center}
 .low{display:flex;align-items:flex-end;justify-content:space-between;gap:24px}
 .play{display:flex;flex-direction:column;align-items:flex-start;gap:18px;max-width:430px}
 .how{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:0;font-size:15px;text-shadow:0 1px 10px #021019}.how dt{font-weight:800}.how dd{margin:0}
@@ -51,12 +60,32 @@ claude-share{--claude-color:#fff5e9;--claude-background:#05161f99;--claude-radiu
     <div class="play">
       <dl class="how" id="how"></dl>
       <div class="me"><label for="nm">Your name</label><input id="nm" maxlength="14" autocomplete="off" spellcheck="false"><div id="boards" role="group" aria-label="Board colour"></div></div>
-      <button class="go" id="go">Drop in</button>
+      <div class="row"><button class="go" id="go">Drop in</button><button class="quiet" id="hw">How to play</button></div>
     </div>
     <div class="side"><h2 id="pname"></h2><p id="pinfo"></p><ol id="top"></ol><p id="nn" hidden>Your name and scars show to anyone you share this page with.</p><claude-share></claude-share></div>
   </div>
 </main>
 <div id="tags"></div>
+
+<style>
+#about{position:fixed;inset:0;overflow-y:auto;background:#05161ff2;padding:calc(30px + var(--sat)) calc(24px + var(--sar)) calc(40px + var(--sab)) calc(24px + var(--sal));user-select:text;-webkit-user-select:text;z-index:3}
+#about>div{max-width:720px;margin:0 auto}#about h2{font-size:clamp(28px,5vw,46px);line-height:1.02;margin:0 0 14px;font-weight:900;font-stretch:130%}#about h3{font-size:21px;margin:28px 0 6px;font-weight:850;font-stretch:115%}#about p{margin:0 0 12px;font-size:17px;line-height:1.55}#about ul{margin:0;padding-left:20px;font-size:17px;line-height:1.55}#about li{margin:4px 0}#about img{display:block;width:100%;height:auto;border-radius:12px;margin:18px 0}#about .go{margin-top:26px}#nogl{background:#ff5a36;color:#1d0702;padding:12px 16px;border-radius:10px;font-weight:700}
+</style>
+<section id="about" hidden><div>
+  <p id="nogl" hidden></p>
+  <h2>Skyscar: surf your own meteor blast</h2>
+  <p>Skyscar is a free 3D arcade game that runs in your browser, with nothing to download or install. You ride a burning meteor out of space, smash into a small planet and surf the shockwave across it. The wave is always dying, and only destruction keeps it alive.</p>
+  <img src="cover.jpg" width="1200" height="630" loading="lazy" alt="Skyscar gameplay: a rider surfing a wave of lightning through a neon city">
+  <h3>How to play</h3>
+  <ul><li><b>On a computer:</b> hold click or Space to dive down slopes for speed, then let go to fly off the crests. Steer with the mouse or the A and D keys.</li><li><b>On a phone:</b> hold to dive, slide to steer, and use the left side of the screen to steer without diving.</li><li>Land on a downslope for a perfect dive, and dodge the red obsidian spikes.</li></ul>
+  <h3>Six lands, six waves</h3>
+  <p>What you smash changes your wave. Glowwood makes a Wildwave, the sea a Tsunami, crystals a Glassquake, volcanoes a Lava surge, the neon city a Megavolt and the glacier an Avalanche.</p>
+  <h3>Fusions</h3>
+  <p>Steer into the tall beams of light to crack a core and fuse two elements. Lava and water make a Steam burst that launches you into the sky, and lightning and water make a Superstorm that widens your wave.</p>
+  <h3>A planet that remembers</h3>
+  <p>Every run carves a glowing glass canyon that stays on your planet and becomes a fast track for later runs. A new planet arrives every Monday.</p>
+  <button class="go" id="hc">Back to the game</button>
+</div></section>
 
 <style>
 #hud{position:fixed;inset:0;pointer-events:none;padding:calc(18px + var(--sat)) calc(22px + var(--sar)) calc(20px + var(--sab)) calc(22px + var(--sal))}

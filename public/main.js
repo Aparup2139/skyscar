@@ -38,6 +38,7 @@
   const up = e => { if (e.pointerType === 'mouse') mDown = false; ptr.delete(e.pointerId); };
   addEventListener('pointermove', move, { passive: true }); addEventListener('pointerup', up); addEventListener('pointercancel', up); c.addEventListener('contextmenu', e => e.preventDefault());
   addEventListener('keydown', e => {
+    if (!$('about').hidden) { if (e.key === 'Escape') about(false); return; }
     if (e.target === $('nm')) { if (e.key === 'Enter') { $('nm').blur(); drop(); } return; }
     const k = e.code; if (['Space', 'ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp'].includes(k) && !(k === 'Space' && e.target.tagName === 'BUTTON' && st !== 'play')) e.preventDefault(); if (e.repeat) return; keys[k] = true; snd.init();
     if (['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(k)) mUse = false;
@@ -115,6 +116,7 @@
   const vib = ms => { if (touch && !calm && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) { } };
 
   /* ---------- flow ---------- */
+  const about = on => { $('about').hidden = !on; (on ? $('hc') : $('hw')).focus({ preventScroll: true }); if (on) $('about').scrollTop = 0; };
   function drop() { if (st !== 'title') return; snd.init(); snd.ev({ t: 'click' }, S); st = 'zoom'; zoom = 0; $('title').classList.add('out'); $('tags').replaceChildren(); labels = []; if (document.activeElement) document.activeElement.blur(); }
   function begin() {
     snd.init(); absorb(); S.start((Math.random() * 4294967295) >>> 0); S.ev.length = 0; gfx.trailCol = save.board ? new THREE.Vector3(...lin(BOARDS[save.board])) : null; gfx.startRun(S); gfx.flash = 1; tscale = 1; slow = 0; lastMult = lastBars = lastEl = shown = -1;
@@ -198,11 +200,17 @@
     gfx.setWorld(world); S = new Sim(world); S.start(1); S.ev.length = 0; fit(); await bar(.92); gfx.startRun(S); gfx.warm(S); await bar(.97); gfx.frame(S, 0, 'play'); gfx.tuned = gfx.tune(innerWidth, innerHeight); gfx.title(0, 0); await bar(1);
     $('how').innerHTML = (touch ? [['Hold', 'dive down slopes for speed'], ['Let go', 'fly off the crests'], ['Slide', 'steer while you hold'], ['Left side', 'steer without diving']] : [['Hold click or Space', 'dive down slopes for speed'], ['Let go', 'fly off the crests'], ['Mouse or A, D', 'steer, and aim for the light beams']]).map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
     $('nm').value = save.name; $('nm').addEventListener('input', () => { save.name = $('nm').value.trim().slice(0, 14) || 'Rider'; store.set('name', save.name); }); $('nm').addEventListener('change', () => { info(); share(); });
-    $('go').onclick = drop; $('again').onclick = () => { if (performance.now() > endAt) begin(); }; $('home').onclick = title; $('quit').onclick = () => { dirtyRun = true; title(); }; $('res').onclick = () => { snd.init(); pause(false); }; $('bp').onclick = () => pause(true); $('bm').onclick = mute; icon();
+    $('go').onclick = drop; $('hw').onclick = () => about(true); $('hc').onclick = () => about(false); $('again').onclick = () => { if (performance.now() > endAt) begin(); }; $('home').onclick = title; $('quit').onclick = () => { dirtyRun = true; title(); }; $('res').onclick = () => { snd.init(); pause(false); }; $('bp').onclick = () => pause(true); $('bm').onclick = mute; icon();
     addEventListener('resize', fit); c.addEventListener('webglcontextlost', e => { e.preventDefault(); $('ld').hidden = false; $('ld').style.opacity = 1; $('ldt').textContent = 'The graphics chip dropped out. Reload the page to ride again.'; st = 'load'; });
     title(); $('ld').style.pointerEvents = 'none'; $('ld').style.opacity = 0; setTimeout(() => { if (st !== 'load') $('ld').hidden = true; }, 500); connect();
     if (DEV) window.__sky = { get S() { return S; }, gfx, world, inp, get st() { return st; }, begin, title, drop, advance, paint, hud, setInput(f) { read = f; }, save, snd };
     else requestAnimationFrame(tick);
   }
-  boot().catch(e => { console.error(e); $('ld').hidden = false; $('ldt').textContent = /webgl2/.test(e.message) || /WebGL/.test(e.message) ? 'Skyscar needs WebGL 2. Turn on hardware acceleration, or try a current Chrome, Edge, Firefox or Safari.' : 'Skyscar could not start here. Reload the page to try again.'; });
+  boot().catch(e => {
+    console.error(e); const gl = /webgl/i.test(e.message);
+    if (!gl) { $('ld').hidden = false; $('ldt').textContent = 'Skyscar could not start here. Reload the page to try again.'; return; }
+    /* No 3D graphics here: show what the game is instead of a dead end */
+    $('ld').hidden = true; $('about').hidden = false; $('hc').hidden = true; $('nogl').hidden = false;
+    $('nogl').textContent = 'This browser cannot show 3D graphics, so the game cannot run here. Turn on hardware acceleration, or open this page in a current Chrome, Edge, Firefox or Safari.';
+  });
 }
